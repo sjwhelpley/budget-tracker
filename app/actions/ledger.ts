@@ -7,6 +7,12 @@ import {
   TRANSACTION_CATEGORIES,
   type TransactionCategoryValue,
 } from "@/lib/categories";
+import {
+  addCreditCardToMonth as addCreditCardTransaction,
+  deleteCreditCard as removeCreditCard,
+  parseDueDay,
+  saveCreditCard as upsertCreditCard,
+} from "@/lib/creditCards";
 import { monthEndExclusiveUtc, monthStartUtc } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
 
@@ -318,6 +324,52 @@ export async function bulkCopyToNextMonth(formData: FormData): Promise<ActionRes
       if (copied) copiedCount++;
     }
     if (copiedCount === 0) return { error: "Transactions not found" };
+
+    revalidatePath("/ledger");
+    return { success: true };
+  } catch (e) {
+    return catchError(e);
+  }
+}
+
+export async function saveCreditCard(formData: FormData): Promise<ActionResult> {
+  try {
+    const userId = await requireUserId();
+    const dueDay = parseDueDay(formData.get("dueDay"));
+    await upsertCreditCard(userId, String(formData.get("name") ?? ""), dueDay);
+
+    revalidatePath("/ledger");
+    return { success: true };
+  } catch (e) {
+    return catchError(e);
+  }
+}
+
+export async function deleteCreditCard(formData: FormData): Promise<ActionResult> {
+  try {
+    const userId = await requireUserId();
+    const id = String(formData.get("id") ?? "");
+    if (!id) return { error: "Missing id" };
+    if (!(await removeCreditCard(userId, id))) return { error: "Credit card not found" };
+
+    revalidatePath("/ledger");
+    return { success: true };
+  } catch (e) {
+    return catchError(e);
+  }
+}
+
+export async function addCreditCardToMonth(formData: FormData): Promise<ActionResult> {
+  try {
+    const userId = await requireUserId();
+    const id = String(formData.get("id") ?? "");
+    if (!id) return { error: "Missing id" };
+    await addCreditCardTransaction(
+      userId,
+      id,
+      Number(formData.get("year")),
+      Number(formData.get("month")),
+    );
 
     revalidatePath("/ledger");
     return { success: true };

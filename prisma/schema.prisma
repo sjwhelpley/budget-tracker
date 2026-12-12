@@ -24,6 +24,7 @@ model User {
   transactions  Transaction[]
   monthOpenings MonthOpening[]
   monthBalances MonthBalances[]
+  creditCards   CreditCard[]
 }
 
 model Account {
@@ -112,6 +113,25 @@ model MonthBalances {
 
   @@unique([userId, month])
   @@index([userId, month])
+}
+
+/// A credit card (identified by the payee name used on its ledger entries) and
+/// the day of the month its payment is due. Months shorter than `dueDay` fall
+/// back to their last day (e.g. day 31 → Feb 28/29, Apr 30).
+model CreditCard {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Payee name; matched case-insensitively against transactions.
+  name      String
+  /// Day of month, 1–31.
+  dueDay    Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId])
 }
 
 /// One line in the running ledger: date, payee, signed amount.

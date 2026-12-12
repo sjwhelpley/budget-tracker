@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { setMonthBalances, setMonthOpening } from "@/app/actions/ledger";
 import { AddTransactionForm } from "@/app/ledger/AddTransactionForm";
+import { CreditCardsSection } from "@/app/ledger/CreditCardsSection";
 import { LedgerTable } from "@/app/ledger/LedgerTable";
 import {
   dateInputBoundsForMonth,
@@ -11,6 +12,7 @@ import {
   shiftMonth,
   TRANSACTION_CATEGORY_LABELS,
 } from "@/lib/ledger";
+import { getCreditCardsForMonth } from "@/lib/creditCards";
 import { money } from "@/lib/format";
 
 function parseMonth(search: { y?: string; m?: string }) {
@@ -41,7 +43,10 @@ export default async function LedgerPage({
   const now = new Date();
   const isCurrentMonth = year === now.getUTCFullYear() && month === now.getUTCMonth() + 1;
 
-  const state = await getLedgerState(session.user.id, year, month);
+  const [state, creditCards] = await Promise.all([
+    getLedgerState(session.user.id, year, month),
+    getCreditCardsForMonth(session.user.id, year, month),
+  ]);
   const txDateDefault = defaultDateInputValueForMonth(year, month);
   const txDateBounds = dateInputBoundsForMonth(year, month);
 
@@ -158,6 +163,14 @@ export default async function LedgerPage({
           </span>
         </p>
       </section>
+
+      <CreditCardsSection
+        cards={creditCards}
+        month={month}
+        monthLabel={monthLabel}
+        payeeSuggestions={state.payeeSuggestions}
+        year={year}
+      />
 
       <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm md:p-5">
         <h2 className="mb-3 text-sm font-medium text-zinc-700">

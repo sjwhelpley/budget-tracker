@@ -143,7 +143,7 @@ export function TransactionRowMenu({
   return (
     <>
       <button
-        className="inline-flex cursor-pointer items-center justify-center rounded-md px-2 py-1 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-lg text-zinc-600 md:h-auto md:w-auto md:px-2 md:py-1 md:text-base hover:bg-zinc-100 hover:text-zinc-900"
         onClick={() => (isMenuOpen ? closeMenu() : openMenu())}
         ref={triggerRef}
         type="button"

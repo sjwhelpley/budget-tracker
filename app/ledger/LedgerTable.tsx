@@ -81,7 +81,7 @@ export function LedgerTable({ transactions, year, month, dateMin, dateMax }: Pro
   return (
     <>
       {selected.size > 0 ? (
-        <div className="mb-3 flex items-center gap-3">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="text-sm text-zinc-600">{selected.size} selected</span>
           <button
             className="rounded-lg bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-800"
@@ -101,9 +101,9 @@ export function LedgerTable({ transactions, year, month, dateMin, dateMax }: Pro
         </div>
       ) : null}
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
-        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-          <thead>
+      <div className="relative overflow-x-auto overscroll-x-contain rounded-xl border border-zinc-200 bg-white shadow-sm">
+        <table className="w-full border-collapse text-left text-sm md:min-w-[640px]">
+          <thead className="max-md:hidden">
             <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
               <th className="w-8 px-4 py-3" />
               <th className="px-4 py-3 font-medium">Date</th>
@@ -146,26 +146,31 @@ export function LedgerTable({ transactions, year, month, dateMin, dateMax }: Pro
                     }`}
                     key={row.id}
                   >
-                    <td className="px-4 py-2">
+                    <td className="py-2 pl-3 pr-1 align-top md:px-4 md:align-middle">
                       <input
+                        aria-label={`Select ${row.payee}`}
                         checked={selected.has(row.id)}
+                        className="mt-0.5 h-5 w-5 md:mt-0 md:h-auto md:w-auto"
                         onChange={() => toggle(row.id)}
                         type="checkbox"
                       />
                     </td>
-                    <td className="px-4 py-2 font-mono text-zinc-700">
+                    <td className="px-4 py-2 font-mono text-zinc-700 max-md:hidden">
                       {dDisplay}
                     </td>
                     <td
-                      className={`px-4 py-2 text-zinc-900 ${isEstimated ? "italic" : ""}`}
+                      className={`px-2 py-2 align-top text-zinc-900 md:px-4 md:align-middle ${isEstimated ? "italic" : ""}`}
                     >
-                      {row.payee}
+                      <div className="break-words">{row.payee}</div>
+                      <div className="mt-0.5 text-xs not-italic text-zinc-500 md:hidden">
+                        {dDisplay.slice(0, 5)} · {TRANSACTION_CATEGORY_LABELS[row.category]}
+                      </div>
                     </td>
-                    <td className="px-4 py-2 text-zinc-700">
+                    <td className="px-4 py-2 text-zinc-700 max-md:hidden">
                       {TRANSACTION_CATEGORY_LABELS[row.category]}
                     </td>
                     <td
-                      className={`px-4 py-2 text-right font-mono tabular-nums ${isEstimated ? "italic" : ""} ${
+                      className={`px-2 py-2 text-right align-top font-mono tabular-nums md:px-4 md:align-middle ${isEstimated ? "italic" : ""} ${
                         amt > 0
                           ? "text-emerald-700"
                           : amt < 0
@@ -174,13 +179,16 @@ export function LedgerTable({ transactions, year, month, dateMin, dateMax }: Pro
                       }`}
                     >
                       {money.format(amt)}
+                      <div className="mt-0.5 whitespace-nowrap text-xs text-zinc-500 md:hidden">
+                        Bal {money.format(Number(row.balanceAfter))}
+                      </div>
                     </td>
                     <td
-                      className={`px-4 py-2 text-right font-mono tabular-nums text-zinc-800 ${isEstimated ? "italic" : ""}`}
+                      className={`px-4 py-2 text-right font-mono tabular-nums text-zinc-800 max-md:hidden ${isEstimated ? "italic" : ""}`}
                     >
                       {money.format(Number(row.balanceAfter))}
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="py-1 pl-1 pr-2 text-right align-top md:px-4 md:py-2 md:align-middle">
                       <TransactionRowMenu
                         amount={row.amount}
                         category={row.category}

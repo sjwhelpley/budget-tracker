@@ -54,7 +54,7 @@ export default async function LedgerPage({
     },
   );
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-10">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 md:gap-8 md:py-10">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
@@ -62,7 +62,7 @@ export default async function LedgerPage({
           </h1>
           <p className="text-sm text-zinc-500">{monthLabel}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 md:gap-3">
           <Link
             className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
             href={`/ledger?y=${prev.year}&m=${prev.month}`}
@@ -92,7 +92,7 @@ export default async function LedgerPage({
         </div>
       </header>
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm md:p-5">
         <h2 className="mb-3 text-sm font-medium text-zinc-700">
           Month opening balance
         </h2>
@@ -103,7 +103,7 @@ export default async function LedgerPage({
         >
           <input type="hidden" name="year" value={year} />
           <input type="hidden" name="month" value={month} />
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm sm:flex-none">
             <span className="text-zinc-700">Balance at start of month</span>
             <input
               className="rounded-lg border border-zinc-200 bg-white px-3 py-2 font-mono text-sm text-zinc-900 placeholder:text-zinc-400"
@@ -130,7 +130,7 @@ export default async function LedgerPage({
         ) : null}
       </section>
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm md:p-5">
         <h2 className="mb-3 text-sm font-medium text-zinc-700">
           Add transaction
         </h2>
@@ -159,7 +159,7 @@ export default async function LedgerPage({
         </p>
       </section>
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm md:p-5">
         <h2 className="mb-3 text-sm font-medium text-zinc-700">
           Totals by category — {monthLabel}
         </h2>
@@ -191,7 +191,7 @@ export default async function LedgerPage({
         </table>
       </section>
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm md:p-5">
         <h2 className="mb-3 text-sm font-medium text-zinc-700">
           Savings &amp; Roth IRA balances
         </h2>
@@ -202,7 +202,7 @@ export default async function LedgerPage({
         >
           <input type="hidden" name="year" value={year} />
           <input type="hidden" name="month" value={month} />
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex w-full flex-col gap-1 text-sm sm:w-auto">
             <span className="text-zinc-700">Savings balance</span>
             <input
               className="rounded-lg border border-zinc-200 bg-white px-3 py-2 font-mono text-sm text-zinc-900 placeholder:text-zinc-400"
@@ -213,7 +213,7 @@ export default async function LedgerPage({
               required
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex w-full flex-col gap-1 text-sm sm:w-auto">
             <span className="text-zinc-700">Roth IRA balance</span>
             <input
               className="rounded-lg border border-zinc-200 bg-white px-3 py-2 font-mono text-sm text-zinc-900 placeholder:text-zinc-400"

@@ -60,7 +60,7 @@ export function AddTransactionForm({
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-zinc-700">Date</span>
         <input
-          className="rounded-lg border border-zinc-200 bg-white px-3 py-2 font-mono text-sm text-zinc-900 [color-scheme:light]"
+          className="rounded-lg border border-zinc-200 bg-white px-3 py-2 w-full min-w-0 font-mono text-sm text-zinc-900 [color-scheme:light]"
           defaultValue={txDateDefault}
           max={txDateBounds.max}
           min={txDateBounds.min}

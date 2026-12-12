@@ -1,7 +1,6 @@
 import { Prisma } from "@/app/generated/prisma/client";
 import {
-  NEGATIVE_TOTAL_CATEGORIES,
-  TRANSACTION_CATEGORIES_IN_TOTALS,
+  SPENDING_CATEGORIES,
   type TransactionCategoryValue,
 } from "@/lib/categories";
 import { prisma } from "@/lib/prisma";
@@ -111,73 +110,6 @@ async function getEffectiveOpeningBalance(
   return getClosingBalanceForMonth(userId, prev.year, prev.month, depth + 1, cache);
 }
 
-type MonthBalanceField = "savingsBalance" | "rothIraBalance";
-
-/**
- * Effective value of a MonthBalances field for a month: the stored value if
- * present, otherwise the nearest earlier month's effective value. Unlike the
- * checking opening balance, there's no ledger to add on top of it here.
- */
-async function getEffectiveMonthBalance(
-  userId: string,
-  year: number,
-  month: number,
-  field: MonthBalanceField,
-  depth: number,
-  cache: Map<string, Prisma.Decimal>,
-): Promise<Prisma.Decimal> {
-  const key = `${field}-${year}-${month}`;
-  if (cache.has(key)) {
-    return cache.get(key)!;
-  }
-  if (depth > 240) {
-    const zero = new Prisma.Decimal(0);
-    cache.set(key, zero);
-    return zero;
-  }
-
-  const start = monthStartUtc(year, month);
-  const row = await prisma.monthBalances.findUnique({
-    where: { userId_month: { userId, month: start } },
-  });
-  const stored = row?.[field] ?? null;
-  if (stored !== null) {
-    cache.set(key, stored);
-    return stored;
-  }
-
-  const prev = shiftMonth(year, month, -1);
-  const value = await getEffectiveMonthBalance(userId, prev.year, prev.month, field, depth + 1, cache);
-  cache.set(key, value);
-  return value;
-}
-
-export type MonthBalanceInfo = {
-  stored: string | null;
-  effective: string;
-  hasStored: boolean;
-};
-
-async function getMonthBalanceInfo(
-  userId: string,
-  year: number,
-  month: number,
-  field: MonthBalanceField,
-): Promise<MonthBalanceInfo> {
-  const start = monthStartUtc(year, month);
-  const row = await prisma.monthBalances.findUnique({
-    where: { userId_month: { userId, month: start } },
-  });
-  const cache = new Map<string, Prisma.Decimal>();
-  const effective = await getEffectiveMonthBalance(userId, year, month, field, 0, cache);
-  const stored = row?.[field] ?? null;
-  return {
-    stored: stored !== null ? stored.toFixed(2) : null,
-    effective: effective.toFixed(2),
-    hasStored: stored !== null,
-  };
-}
-
 export type LedgerRow = {
   id: string;
   occurredOn: Date;
@@ -194,11 +126,22 @@ export type CategoryTotal = {
   total: string;
 };
 
-async function getCategoryTotalsForMonth(
+export type MonthTotals = {
+  /** Sum of all Income transactions. */
+  income: string;
+  /** Per-category sums for the spending categories (negative amounts). */
+  spending: CategoryTotal[];
+  /** Sum of the spending categories (negative). */
+  spendingTotal: string;
+  /** income + spendingTotal: what's left after spending (negative = overspent). */
+  difference: string;
+};
+
+async function getTotalsForMonth(
   userId: string,
   year: number,
   month: number,
-): Promise<{ rows: CategoryTotal[]; negativeTotal: string }> {
+): Promise<MonthTotals> {
   const start = monthStartUtc(year, month);
   const end = monthEndExclusiveUtc(year, month);
   const grouped = await prisma.transaction.groupBy({
@@ -210,15 +153,24 @@ async function getCategoryTotalsForMonth(
   for (const row of grouped) {
     totalsByCategory.set(row.category as TransactionCategoryValue, row._sum.amount ?? new Prisma.Decimal(0));
   }
-  const rows = TRANSACTION_CATEGORIES_IN_TOTALS.map((category) => ({
+  const totalFor = (category: TransactionCategoryValue) =>
+    totalsByCategory.get(category) ?? new Prisma.Decimal(0);
+
+  const spending = SPENDING_CATEGORIES.map((category) => ({
     category,
-    total: (totalsByCategory.get(category) ?? new Prisma.Decimal(0)).toFixed(2),
+    total: totalFor(category).toFixed(2),
   }));
-  const negativeTotal = NEGATIVE_TOTAL_CATEGORIES.reduce(
-    (sum, category) => sum.add(totalsByCategory.get(category) ?? new Prisma.Decimal(0)),
+  const spendingTotal = SPENDING_CATEGORIES.reduce(
+    (sum, category) => sum.add(totalFor(category)),
     new Prisma.Decimal(0),
-  ).toFixed(2);
-  return { rows, negativeTotal };
+  );
+  const income = totalFor("INCOME");
+  return {
+    income: income.toFixed(2),
+    spending,
+    spendingTotal: spendingTotal.toFixed(2),
+    difference: income.add(spendingTotal).toFixed(2),
+  };
 }
 
 export async function getLedgerState(
@@ -232,10 +184,7 @@ export async function getLedgerState(
   closing: string;
   transactions: LedgerRow[];
   payeeSuggestions: string[];
-  categoryTotals: CategoryTotal[];
-  negativeCategoriesTotal: string;
-  savingsBalance: MonthBalanceInfo;
-  rothIraBalance: MonthBalanceInfo;
+  totals: MonthTotals;
 }> {
   const start = monthStartUtc(year, month);
   const end = monthEndExclusiveUtc(year, month);
@@ -293,10 +242,7 @@ export async function getLedgerState(
     };
   });
 
-  const { rows: categoryTotals, negativeTotal: negativeCategoriesTotal } =
-    await getCategoryTotalsForMonth(userId, year, month);
-  const savingsBalance = await getMonthBalanceInfo(userId, year, month, "savingsBalance");
-  const rothIraBalance = await getMonthBalanceInfo(userId, year, month, "rothIraBalance");
+  const totals = await getTotalsForMonth(userId, year, month);
 
   return {
     storedOpening: openingRow?.openingBalance.toFixed(2) ?? null,
@@ -305,9 +251,6 @@ export async function getLedgerState(
     closing: running.toFixed(2),
     transactions,
     payeeSuggestions,
-    categoryTotals,
-    negativeCategoriesTotal,
-    savingsBalance,
-    rothIraBalance,
+    totals,
   };
 }
